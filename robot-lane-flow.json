@@ -1,0 +1,335 @@
+[
+ {
+  "id": "lanetab",
+  "type": "tab",
+  "label": "Robot Lane Monitor"
+ },
+ {
+  "id": "uibase",
+  "type": "ui-base",
+  "name": "Lane Monitor",
+  "path": "/dashboard"
+ },
+ {
+  "id": "uitheme",
+  "type": "ui-theme",
+  "name": "Default",
+  "colors": {
+   "surface": "#ffffff",
+   "primary": "#0094ce",
+   "bgPage": "#eeeeee",
+   "groupBg": "#ffffff",
+   "groupOutline": "#cccccc"
+  }
+ },
+ {
+  "id": "uipage",
+  "type": "ui-page",
+  "name": "Robot Lane",
+  "ui": "uibase",
+  "path": "/lane",
+  "layout": "grid",
+  "theme": "uitheme",
+  "order": 1
+ },
+ {
+  "id": "uigroup",
+  "type": "ui-group",
+  "name": "Robot Lane Monitor",
+  "page": "uipage",
+  "width": "6",
+  "height": "1",
+  "order": 1
+ },
+ {
+  "id": "sim1",
+  "type": "inject",
+  "name": "Simulate: delivery cart",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "once": false,
+  "payload": "{\"detections\": [\"cart\"]}",
+  "payloadType": "json",
+  "z": "lanetab",
+  "x": 160,
+  "y": 80,
+  "wires": [
+   [
+    "rules"
+   ]
+  ]
+ },
+ {
+  "id": "sim2",
+  "type": "inject",
+  "name": "Simulate: bike in robot lane",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "once": false,
+  "payload": "{\"detections\": [\"bike\"]}",
+  "payloadType": "json",
+  "z": "lanetab",
+  "x": 160,
+  "y": 140,
+  "wires": [
+   [
+    "rules"
+   ]
+  ]
+ },
+ {
+  "id": "sim3",
+  "type": "inject",
+  "name": "Simulate: lane clear",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "once": false,
+  "payload": "{\"detections\": []}",
+  "payloadType": "json",
+  "z": "lanetab",
+  "x": 160,
+  "y": 200,
+  "wires": [
+   [
+    "rules"
+   ]
+  ]
+ },
+ {
+  "id": "snap",
+  "type": "inject",
+  "name": "Check lane (camera)",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "",
+  "once": false,
+  "payload": "",
+  "payloadType": "date",
+  "z": "lanetab",
+  "x": 160,
+  "y": 320,
+  "wires": [
+   [
+    "camera"
+   ]
+  ]
+ },
+ {
+  "id": "camera",
+  "type": "exec",
+  "name": "Photo + find tags",
+  "command": "python3 /home/pi/flowlane/detect.py",
+  "addpay": "",
+  "append": "",
+  "useSpawn": "false",
+  "timer": "20",
+  "oldrc": false,
+  "z": "lanetab",
+  "x": 360,
+  "y": 320,
+  "wires": [
+   [
+    "parse"
+   ],
+   [],
+   []
+  ]
+ },
+ {
+  "id": "parse",
+  "type": "json",
+  "name": "",
+  "property": "payload",
+  "action": "obj",
+  "pretty": false,
+  "z": "lanetab",
+  "x": 540,
+  "y": 320,
+  "wires": [
+   [
+    "rules",
+    "img"
+   ]
+  ]
+ },
+ {
+  "id": "img",
+  "type": "function",
+  "name": "Photo for dashboard",
+  "func": "msg.payload = msg.payload.image;\nreturn msg;",
+  "outputs": 1,
+  "z": "lanetab",
+  "x": 660,
+  "y": 360,
+  "wires": [
+   [
+    "photo"
+   ]
+  ]
+ },
+ {
+  "id": "photo",
+  "type": "ui-template",
+  "name": "Latest photo",
+  "group": "uigroup",
+  "order": 4,
+  "width": "6",
+  "height": "5",
+  "templateScope": "local",
+  "format": "<template>\n  <img v-if=\"msg?.payload\" :src=\"'data:image/jpeg;base64,' + msg.payload\" style=\"width:100%\" />\n</template>",
+  "z": "lanetab",
+  "x": 880,
+  "y": 360,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "rules",
+  "type": "function",
+  "name": "Lane rules",
+  "func": "// Lane settings: change these to reuse the flow somewhere else\nconst LANE = { site: 'demo-factory', area: 'assembly', lane: 'robot-lane-1' };\n\n// Input: { detections: ['cart', 'bike'] } from detect.py or a Simulate button\nconst found = msg.payload.detections || [];\n\nlet state = 'CLEAR';\nif (found.includes('bike')) state = 'INTRUSION';\nelse if (found.includes('cart')) state = 'DELIVERY';\n\n// Count only when the state changes, so a parked cart is not counted twice\nconst changed = state !== context.get('last');\ncontext.set('last', state);\nlet count = flow.get('deliveries') || 0;\nlet alerts = flow.get('alerts') || 0;\nif (changed && state === 'DELIVERY') flow.set('deliveries', ++count);\nif (changed && state === 'INTRUSION') flow.set('alerts', ++alerts);\n\nconst text = {\n    CLEAR: 'Lane clear',\n    DELIVERY: 'Delivery passing',\n    INTRUSION: 'ALERT: bike in robot lane'\n}[state];\n\n// One standard record per new event, whatever the solution\nlet record = null;\nif (changed && state !== 'CLEAR') {\n    record = { payload: {\n        ...LANE,\n        asset: state === 'INTRUSION' ? 'bike' : 'delivery-cart',\n        event: state.toLowerCase(),\n        time: new Date().toISOString(),\n        source: msg.payload.image ? 'camera' : 'simulated'\n    } };\n}\n\nnode.status({ text: state });\n// Colour light for cart (green) and clear (blue); bike uses the red LED\nconst colour = changed && state === 'DELIVERY' ? { payload: 'cart' }\n             : changed && state === 'CLEAR' ? { payload: 'clear' } : null;\n\nreturn [\n    { payload: text },\n    { payload: count },\n    { payload: alerts },\n    state === 'INTRUSION' && changed ? { payload: '' } : null,\n    record,\n    colour\n];",
+  "outputs": 6,
+  "z": "lanetab",
+  "x": 520,
+  "y": 140,
+  "wires": [
+   [
+    "status"
+   ],
+   [
+    "count"
+   ],
+   [
+    "alerts"
+   ],
+   [
+    "led"
+   ],
+   [
+    "event"
+   ],
+   [
+    "rgb"
+   ]
+  ]
+ },
+ {
+  "id": "status",
+  "type": "ui-text",
+  "name": "Status",
+  "label": "Status",
+  "group": "uigroup",
+  "order": 1,
+  "width": "6",
+  "height": "1",
+  "format": "{{msg.payload}}",
+  "layout": "row-spread",
+  "z": "lanetab",
+  "x": 760,
+  "y": 80,
+  "wires": []
+ },
+ {
+  "id": "count",
+  "type": "ui-text",
+  "name": "Deliveries",
+  "label": "Deliveries",
+  "group": "uigroup",
+  "order": 2,
+  "width": "6",
+  "height": "1",
+  "format": "{{msg.payload}}",
+  "layout": "row-spread",
+  "z": "lanetab",
+  "x": 760,
+  "y": 140,
+  "wires": []
+ },
+ {
+  "id": "alerts",
+  "type": "ui-text",
+  "name": "Lane alerts",
+  "label": "Lane alerts",
+  "group": "uigroup",
+  "order": 3,
+  "width": "6",
+  "height": "1",
+  "format": "{{msg.payload}}",
+  "layout": "row-spread",
+  "z": "lanetab",
+  "x": 760,
+  "y": 200,
+  "wires": []
+ },
+ {
+  "id": "led",
+  "type": "exec",
+  "name": "Blink red LED",
+  "command": "python3 /home/pi/flowlane/led.py",
+  "addpay": "",
+  "append": "",
+  "useSpawn": "false",
+  "timer": "10",
+  "oldrc": false,
+  "z": "lanetab",
+  "x": 760,
+  "y": 260,
+  "wires": [
+   [],
+   [],
+   []
+  ]
+ },
+ {
+  "id": "event",
+  "type": "ui-template",
+  "name": "Last event record",
+  "group": "uigroup",
+  "order": 5,
+  "width": "6",
+  "height": "5",
+  "templateScope": "local",
+  "format": "<template>\n  <div>Last event record</div>\n  <pre v-if=\"msg?.payload\">{{ JSON.stringify(msg.payload, null, 2) }}</pre>\n</template>",
+  "z": "lanetab",
+  "x": 760,
+  "y": 420,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "rgb",
+  "type": "exec",
+  "name": "Green or blue light",
+  "command": "python3 /home/pi/flowlane/light.py",
+  "addpay": "payload",
+  "append": "",
+  "useSpawn": "false",
+  "timer": "10",
+  "oldrc": false,
+  "z": "lanetab",
+  "x": 760,
+  "y": 320,
+  "wires": [
+   [],
+   [],
+   []
+  ]
+ }
+]
