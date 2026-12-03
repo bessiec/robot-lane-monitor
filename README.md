@@ -10,7 +10,11 @@ A delivery cart is counted, a status for lane clear gets shown, and an errant bi
 
 A 30-second run on the Pi: clicking the Simulate buttons updates the dashboard and the LEDs.
 
-<!-- Replace this line: drag media/demo.mp4 into this spot in GitHub's README editor -->
+
+
+https://github.com/user-attachments/assets/a8ef8165-9461-48b0-b8e1-cf32db24ac93
+
+
 
 <p>
   <img src="screenshots/pi-green.jpg" width="320" alt="Delivery: RGB LED solid green">
