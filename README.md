@@ -23,10 +23,6 @@ https://github.com/user-attachments/assets/a8ef8165-9461-48b0-b8e1-cf32db24ac93
 
 *Left: a delivery turns the RGB LED green. Right: lane clear turns it blue.*
 
-## Why I built it
-
-I visited a factory with two lanes: one for people on bikes, one for robot carts making deliveries. I wondered how you would know when that separation breaks down. This is a concept demo of that idea, not a safety system.
-
 ## How it works
 
 ```
