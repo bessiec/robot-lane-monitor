@@ -1,8 +1,8 @@
 # Robot Lane Monitor
 
-A small Node-RED demo on a Raspberry Pi that watches delivery lanes. I once visited a huge factor that had two lanes, one for humans on bikes getting around, and a robot-only delivery lane with self-driving carts ferrying deliveries around the warehouse, so I made a use case scenario to experiment with this dev platform.
+A small Node-RED experiment on a Raspberry Pi that watches delivery lanes. I once visited a huge factory that had two lanes drawn on the floors, one for humans on bikes getting around, and a robot-only delivery lane with self-driving carts ferrying deliveries in the facility, so I made a use case scenario to experiment with this dev platform.
 
-A delivery cart is counted, a status for lane clear gets shown, and an errant bike in the robot lane raises an alert. Results show on a FlowFuse Dashboard and LEDs light up on a breadboard attached to a Raspberry Pi with a Fusion Hat +.
+A delivery cart is counted, the dashboard shows a status when the lane is clear, and an errant bike in the robot lane raises an alert. Results show on a FlowFuse Dashboard and LEDs light up on a breadboard attached to a Raspberry Pi with a Fusion HAT+.
 
 ![Editor and dashboard during a bike alert](screenshots/bike-alert.png)
 
@@ -41,13 +41,13 @@ Simulate buttons (or camera) -> Lane rules -> Dashboard
 
 ### The three lane states
 
-**Delivery:** status shows "Delivery passing", the delivery count goes up, and *Green or blue light* runs (the process number under it).
+**Delivery:** status shows "Delivery passing", the delivery count goes up, and *Green light* lights up.
 
 ![A delivery cart passing](screenshots/delivery.png)
 
-**Bike in the robot lane:** status shows the alert, the alert count goes up, and *Blink red LED* runs. This is the screenshot at the top.
+**Bike in the robot lane:** status shows the alert, the alert count goes up, and *Blink red LED* flashes. This is the screenshot at the top.
 
-**Lane clear:** status returns to "Lane clear" and the blue light runs. The last event record stays on screen until the next event.
+**Lane clear:** status returns to "Lane clear" and the *Blue light* lights up. The last event record stays on screen until the next event.
 
 ![The lane back to clear](screenshots/lane-clear.png)
 
@@ -84,12 +84,12 @@ The site, area and lane names are set at the top of *Lane rules*, so the same fl
 | `robot-lane-flow.json` | The Node-RED flow |
 | `led.py` | Blinks the red LED |
 | `light.py` | Shows green or blue on the RGB LED |
-| `detect.py` | Takes a photo and looks for blue or red colour tags (needs a working camera) |
+| `detect.py` | Takes a photo and looks for blue or red color tags (needs a working camera) |
 
 ## Status
 
 - The flow, dashboard and LEDs work on my Pi.
-- The camera is not detected yet, so the demo runs on simulated events. The camera path is built but untested on hardware.
+- The camera is not detected yet (unrelated to Node-RED), so the demo runs on simulated events. The camera path is built but untested on hardware.
 
 ## What I observed about Node-RED
 
